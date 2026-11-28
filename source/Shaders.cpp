@@ -119,6 +119,15 @@ void main()
 // survives and only the capacitor's state is at the field's line count. It
 // is a low-pass, and has no detail to lose.
 //
+// Premultiplied in, premultiplied out: Resolume hands an effect premultiplied
+// alpha and reads its output the same way. The amplifier works on the colour
+// (the pixel un-premultiplied) and the pixel's coverage is put back last, so
+// a transparent pixel stays transparent -- the DC shift does not paint the
+// reference into the hole a key left -- and a soft edge is the amplified
+// colour at the edge's coverage. An opaque pixel divides and multiplies by
+// exactly 1. The capacitor is driven by the picture as it would look over
+// black (sums and fill read the premultiplied value): a hole is black signal.
+//
 // Show Blanking maps the whole field instead -- every row of it, active,
 // blank and the half line, left to right from the leading edge of sync --
 // and evaluates the state in the blanking from the CPU's edge states. That
@@ -255,12 +264,13 @@ void main()
 	int rr = clamp( ( ( 2 * Y + 1 ) * InHeight ) / ( 2 * VpH ), 0, InHeight - 1 );
 	int l  = ( ( 2 * rr + 1 ) * Lines ) / ( 2 * InHeight );
 
-	vec4 x = pictureAt( c, rr );
-	vec3 s = stateOf( texelFetch( Fill, ivec2( c, l ), 0 ).rgb );
-	vec3 v = Gain * ( x.rgb - s + Reference );
+	vec4 x      = pictureAt( c, rr );
+	vec3 colour = x.a > 0.0 ? x.rgb / x.a : vec3( 0.0 );
+	vec3 s      = stateOf( texelFetch( Fill, ivec2( c, l ), 0 ).rgb );
+	vec3 v      = Gain * ( colour - s + Reference );
 	if( TriodeOn == 1 )
 		v = triode( v );
-	vec4 amplified = vec4( clamp( v, 0.0, 1.0 ), x.a );
+	vec4 amplified = vec4( clamp( v, 0.0, 1.0 ) * x.a, x.a );
 
 	if( MixAmount >= 1.0 )
 	{

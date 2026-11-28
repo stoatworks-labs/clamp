@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Hot Valve" uniqueId="CL01" className="SW Clamp">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <RenderPass name="SW Clamp" type="DryWetEffect" uniqueTypeId="CL01" uniqueId="1955387589125" baseType="DryWetEffect">
+    <Params name="Params">
+    </Params>
+    <RenderPass name="SW Clamp" type="FFGLEffect" uniqueTypeId="CL01" uniqueId="6637712727315" baseType="Effect" dwType="Effect">
+      <Params name="Params">
+        <ParamRange name="Coupling" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Per Channel" T="BOOL" default="0" value="0"/>
+        <ParamRange name="Clamp Health" T="DOUBLE" default="0.20000000298023224" value="0.8">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Clamp Reference" T="DOUBLE" default="0.5" value="0.25">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Sag Depth" T="DOUBLE" default="0.30000001192092896" value="0.3">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Sag Attack" T="DOUBLE" default="0.3499999940395355" value="0.35">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Sag Recovery" T="DOUBLE" default="0.6000000238418579" value="0.6">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Triode On" T="BOOL" default="0" value="1"/>
+        <ParamRange name="Bias" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Drive" T="DOUBLE" default="0.3333333432674408" value="0.6667">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="CL01"/>
+    </RenderPass>
+  </RenderPass>
+</Preset>

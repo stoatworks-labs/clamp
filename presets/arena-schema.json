@@ -1,0 +1,109 @@
+{
+  "SW Clamp": {
+    "uid": "CL01",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "drywet": true
+      },
+      {
+        "name": "Coupling",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Standard",
+        "type": "choice",
+        "options": [
+          "625/50 (PAL)",
+          "525/59.94 (NTSC)"
+        ],
+        "default": "625/50 (PAL)",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Per Channel",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "name": "Clamp Health",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.20000000298023224
+      },
+      {
+        "name": "Clamp Reference",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Sag Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.30000001192092896
+      },
+      {
+        "name": "Sag Attack",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3499999940395355
+      },
+      {
+        "name": "Sag Recovery",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6000000238418579
+      },
+      {
+        "name": "Triode On",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "name": "Bias",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Drive",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3333333432674408
+      },
+      {
+        "name": "Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Show Blanking",
+        "type": "bool",
+        "default": false
+      }
+    ]
+  }
+}

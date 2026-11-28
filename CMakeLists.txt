@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
 
 project(Clamp
-    VERSION 0.1.0
+    VERSION 0.1.1
     LANGUAGES CXX
 )
 
@@ -82,12 +82,21 @@ add_library(clamp_core OBJECT
     source/Shaders.cpp
     source/Clamp.h
     source/Clamp.cpp
+    source/ArenaPresets.h
+    source/ArenaPresets.cpp
 )
 
 target_include_directories(clamp_core PUBLIC source)
 target_link_libraries(clamp_core PUBLIC ffgl::sdk)
 target_compile_definitions(clamp_core PUBLIC CLAMP_VERSION="${PROJECT_VERSION}")
 set_target_properties(clamp_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Arena-native presets (presets/arena/**.xml, built by arena_presets.py),
+# written into Resolume's preset folder on first load under a ledger keyed by
+# CL01. See source/ArenaPresets.h.
+# Anywhere but Resolume it writes nothing.
+include(cmake/ArenaPresets.cmake)
+arena_presets_embed(clamp_core "${CMAKE_CURRENT_SOURCE_DIR}/presets/arena" CL01)
 
 find_package(Threads REQUIRED)
 target_link_libraries(clamp_core PUBLIC Threads::Threads)

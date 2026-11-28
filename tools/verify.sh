@@ -44,6 +44,21 @@
 #                   --identity  a perfect clamp returns the input
 #                   --resize    a resize mid-run carries the state
 #                   --negative  every one of those FAILS on a perturbed model
+#   host          what a host needs that no picture of the physics sees:
+#                   --construct the constructor takes microseconds and
+#                               touches no disk; InitGL opens the log, even
+#                               in a folder with a quote in its name
+#                   --glstate   the host's GL state handed back as found
+#                               (24 items, after InitGL, five frames and
+#                               DeInitGL), and a busy host's picture is a
+#                               quiet one's
+#                   --alpha     premultiplied in and out: a key's hole stays
+#                               empty, a soft edge keeps its coverage, an
+#                               opaque pixel is the picture over black
+#                   --repeats   an instant drawn 2x or 3x (Resolume draws 2+)
+#                               is byte-identical to drawn once; and
+#                               --continuity again with every instant drawn
+#                               three times
 #   pipe          the fleet's --pipe contract: whole frames only, a cue naming
 #                 no control refused, and exit 1 -- not a silent 0, not a
 #                 SIGPIPE 141 -- on a failed render or a closed stdout.
@@ -144,6 +159,20 @@ for size in 320x180 1280x720; do
 			printf '%s\n' "$out" | sed 's/^/      /'
 		fi
 	done
+done
+
+step "host"
+# --construct on its own: the log opens once per process, so a Clamp built
+# earlier in the same run would already have paid for it.
+for args in "--construct" "--glstate --size 320x180" "--alpha --size 320x180" "--alpha --size 1280x720" \
+            "--repeats --size 320x180" "--continuity --size 320x180 --repeat 3"; do
+	# shellcheck disable=SC2086
+	if out=$("$CLTEST" $args 2>&1); then
+		pass "cltest $args: $( printf '%s\n' "$out" | grep -v '^$' | grep -v 'checks,' | tail -1 | sed 's/^ *//' )"
+	else
+		fail "cltest $args"
+		printf '%s\n' "$out" | sed 's/^/      /'
+	fi
 done
 
 #---------------------------------------------------------------------------
@@ -269,6 +298,22 @@ if [ "$(uname)" = "Darwin" ] && [ -d "$BUNDLE" ]; then
 	else
 		printf '   skipped: oxbow not built at %s\n' "$OXBOW"
 	fi
+fi
+
+# ---------------------------------------------------------------------------
+# Arena presets: the XML compiled into the plugin (presets/arena/**.xml) must be
+# what presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+# ---------------------------------------------------------------------------
+step "Arena presets"
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	pass "presets/arena/**.xml agrees with presets/arena.json"
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
 fi
 
 printf '\n'

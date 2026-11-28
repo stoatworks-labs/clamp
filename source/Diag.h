@@ -20,22 +20,27 @@
 
     **A shader that will not compile.** `InitGL` returns `FF_FAIL` and from
     the operator's side that looks like "the effect does nothing", with no
-    message anywhere; with six passes this also records *which* one, which is
+    message anywhere; with three shaders this also records *which* one, which is
     the difference between a five-minute fix and an afternoon. The GL vendor
     and version strings go in next to it, because a shader that compiles on one
     machine and not on another is a driver answer, not a source answer.
 
-    **A field store that could not be allocated.** This plugin holds two
-    host frames on the source standard's lines, eight source fields and four
-    destination fields, all as wide as the host's picture, and the failure
-    mode when the driver says no is a black frame with nothing to explain it.
-    What goes in the log is the width asked for: at 4K the store comes to
-    about 135 MB of half-float texture.
+    **A buffer that could not be allocated.** This plugin holds the block
+    sums (blocks x the field's active lines) and the fill (as wide as the
+    host's picture x the active lines), both RGBA32F, and the failure mode
+    when the driver says no is a black frame with nothing to explain it. What
+    goes in the log is the width asked for: at 4K the two come to about 19 MB.
 */
 namespace clampfx::diag
 {
 
 /// Open the log file and record the plugin build, once per process.
+///
+/// Called from `InitGL`, NEVER from the constructor. It makes the log folder
+/// and writes a line, which is file-system work, and a constructor has to take
+/// microseconds: Arena 7.29 deinitialises one instance on another thread while
+/// it instantiates the next, and the SDK's prototype can be deleted mid
+/// `instantiateGL` if construction is slow. `cltest --construct` checks it.
 void init();
 
 void info( const std::string& message );

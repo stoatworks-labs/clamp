@@ -1,5 +1,7 @@
 #include "Clamp.h"
 
+#include "ArenaPresets.h"
+
 #include "Controls.h"
 #include "Diag.h"
 #include "Shaders.h"
@@ -41,9 +43,144 @@ std::string glStringOrUnknown( GLenum name )
 
 const char* const kStandardNames[] = { "625/50 (PAL)", "525/59.94 (NTSC)" };
 
+/// Texture units ProcessOpenGL binds: the display reads three.
+constexpr int kUnitsUsed = 3;
+
+/**
+	The host's GL state, taken on the way in and put back on the way out.
+
+	A plugin shares the host's context, and whatever it leaves changed is
+	changed for everything the host draws next. Every ffglex Scoped* binding
+	CLEARS to 0 on exit rather than restoring, and interleaved
+	activation/binding scopes are only right for two units: the display binds
+	three, so its exits unbound unit 0 twice and left the fill buffer bound on
+	unit 1 (the fill pass left the block states there). The program, the
+	vertex array and the active unit came back as 0 whatever the host had; the
+	readback left GL_PACK_ALIGNMENT at 1; an allocating frame left the clear
+	colour at PassBuffer::Clear's transparent black.
+
+	For the duration it also turns off the four switches that would corrupt a
+	pass if a host left one on -- every pass here overwrites a whole buffer, so
+	blending would mix the last frame's block sums into this frame's and the
+	walk would run on garbage, and a scissor, a depth test or a cull could cut
+	a pass short -- and unbinds any pixel pack or unpack buffer, which would
+	turn the readback's and the uploads' client pointers into offsets into the
+	host's buffer. With FFGL's default state all of it is off already, and
+	nothing changes. `cltest --glstate` is the check.
+*/
+class HostGLState
+{
+public:
+	HostGLState()
+	{
+		glGetIntegerv( GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer );
+		glGetIntegerv( GL_READ_FRAMEBUFFER_BINDING, &readFramebuffer );
+		glGetIntegerv( GL_VIEWPORT, viewport );
+		glGetIntegerv( GL_CURRENT_PROGRAM, &program );
+		glGetIntegerv( GL_VERTEX_ARRAY_BINDING, &vertexArray );
+		glGetIntegerv( GL_ARRAY_BUFFER_BINDING, &arrayBuffer );
+		glGetIntegerv( GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer );
+		glGetIntegerv( GL_PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer );
+		glGetIntegerv( GL_PACK_ALIGNMENT, &packAlignment );
+		glGetIntegerv( GL_UNPACK_ALIGNMENT, &unpackAlignment );
+		glGetIntegerv( GL_ACTIVE_TEXTURE, &activeUnit );
+		for( int unit = 0; unit < kUnitsUsed; ++unit )
+		{
+			glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + unit ) );
+			glGetIntegerv( GL_TEXTURE_BINDING_2D, &texture[ unit ] );
+		}
+		glGetFloatv( GL_COLOR_CLEAR_VALUE, clearColour );
+		blend   = glIsEnabled( GL_BLEND );
+		scissor = glIsEnabled( GL_SCISSOR_TEST );
+		depth   = glIsEnabled( GL_DEPTH_TEST );
+		cull    = glIsEnabled( GL_CULL_FACE );
+
+		glDisable( GL_BLEND );
+		glDisable( GL_SCISSOR_TEST );
+		glDisable( GL_DEPTH_TEST );
+		glDisable( GL_CULL_FACE );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, 0 );
+		glBindBuffer( GL_PIXEL_UNPACK_BUFFER, 0 );
+		glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
+		//Everything from here on -- including the texture an allocation binds
+		//while it sizes itself -- lands on a unit saved above, rather than on
+		//whichever unit the host happened to leave active.
+		glActiveTexture( GL_TEXTURE0 );
+	}
+
+	~HostGLState()
+	{
+		glBindVertexArray( static_cast< GLuint >( vertexArray ) );
+		glBindBuffer( GL_ARRAY_BUFFER, static_cast< GLuint >( arrayBuffer ) );
+		glBindBuffer( GL_PIXEL_PACK_BUFFER, static_cast< GLuint >( packBuffer ) );
+		glBindBuffer( GL_PIXEL_UNPACK_BUFFER, static_cast< GLuint >( unpackBuffer ) );
+		glPixelStorei( GL_PACK_ALIGNMENT, packAlignment );
+		glPixelStorei( GL_UNPACK_ALIGNMENT, unpackAlignment );
+		glUseProgram( static_cast< GLuint >( program ) );
+		for( int unit = kUnitsUsed - 1; unit >= 0; --unit )
+		{
+			glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + unit ) );
+			glBindTexture( GL_TEXTURE_2D, static_cast< GLuint >( texture[ unit ] ) );
+		}
+		glActiveTexture( static_cast< GLenum >( activeUnit ) );
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, static_cast< GLuint >( drawFramebuffer ) );
+		glBindFramebuffer( GL_READ_FRAMEBUFFER, static_cast< GLuint >( readFramebuffer ) );
+		glViewport( viewport[ 0 ], viewport[ 1 ], viewport[ 2 ], viewport[ 3 ] );
+		glClearColor( clearColour[ 0 ], clearColour[ 1 ], clearColour[ 2 ], clearColour[ 3 ] );
+		setEnabled( GL_BLEND, blend );
+		setEnabled( GL_SCISSOR_TEST, scissor );
+		setEnabled( GL_DEPTH_TEST, depth );
+		setEnabled( GL_CULL_FACE, cull );
+	}
+
+	HostGLState( const HostGLState& )            = delete;
+	HostGLState& operator=( const HostGLState& ) = delete;
+
+	/// The host's viewport, as it was on the way in: what the display draws into.
+	GLint viewport[ 4 ] = {};
+
+private:
+	static void setEnabled( GLenum capability, GLboolean on )
+	{
+		if( on )
+			glEnable( capability );
+		else
+			glDisable( capability );
+	}
+
+	GLint drawFramebuffer     = 0;
+	GLint readFramebuffer     = 0;
+	GLint program             = 0;
+	GLint vertexArray         = 0;
+	GLint arrayBuffer         = 0;
+	GLint packBuffer          = 0;
+	GLint unpackBuffer        = 0;
+	GLint packAlignment       = 4;
+	GLint unpackAlignment     = 4;
+	GLint activeUnit          = GL_TEXTURE0;
+	GLint texture[ kUnitsUsed ] = {};
+	GLfloat clearColour[ 4 ]  = {};
+	GLboolean blend   = GL_FALSE;
+	GLboolean scissor = GL_FALSE;
+	GLboolean depth   = GL_FALSE;
+	GLboolean cull    = GL_FALSE;
+};
+
 } // namespace
 
 //---------------------------------------------------------------------------
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// can come before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	clampfx::diag::init();
+	clampfx::diag::info( message );
+}
+} // namespace
+
 Clamp::Clamp()
 {
 	SetMinInputs( 1 );
@@ -119,13 +256,23 @@ Clamp::Clamp()
 	for( FFUInt32 i = PT_ABOUT_FIRST; i < PT_COUNT; ++i )
 		SetParamGroup( i, "About" );
 
+	//No diag::init() here: it makes the log folder and writes a line, and a
+	//constructor must take microseconds and touch no disk. InitGL opens the
+	//log. `cltest --construct` checks both.
 	FFGLLog::LogToHost( "Created Clamp effect" );
-	diag::init();
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process; nothing outside Resolume.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 //---------------------------------------------------------------------------
 FFResult Clamp::InitGL( const FFGLViewportStruct* vp )
 {
+	//Every exit, the early failures included, hands the host its state back.
+	const HostGLState host;
+
+	diag::init();
 	diag::info( std::string( "GL vendor=" ) + glStringOrUnknown( GL_VENDOR ) + " renderer=" + glStringOrUnknown( GL_RENDERER )
 	            + " version=" + glStringOrUnknown( GL_VERSION ) );
 
@@ -220,10 +367,11 @@ FFResult Clamp::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 	if( picture.Width == 0 || picture.Height == 0 )
 		return FF_FAIL;
 
-	//The host's viewport, before anything of ours changes it:
+	//The host's state, before anything of ours changes it, handed back on
+	//every way out of here. Its viewport is the one the display draws into:
 	//ScopedFBOBinding restores the framebuffer binding and only that.
-	GLint hostViewport[ 4 ] = { 0, 0, 0, 0 };
-	glGetIntegerv( GL_VIEWPORT, hostViewport );
+	const HostGLState host;
+	const GLint* const hostViewport = host.viewport;
 
 	clock.SetFloatForTest( ( perturb & model::kPerturbClockFloat ) != 0 );
 	clock.Update( hostTime );
@@ -456,6 +604,8 @@ FFResult Clamp::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 //---------------------------------------------------------------------------
 FFResult Clamp::DeInitGL()
 {
+	const HostGLState host;
+
 	sumsShader.FreeGLResources();
 	fillShader.FreeGLResources();
 	displayShader.FreeGLResources();

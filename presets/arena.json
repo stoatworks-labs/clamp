@@ -1,0 +1,104 @@
+{
+  "SW Clamp": {
+    "kind": "effect",
+    "uid": "CL01",
+    "keep": [
+      "Opacity",
+      "Standard",
+      "Mix",
+      "Show Blanking"
+    ],
+    "presets": [
+      {
+        "name": "Failed DC Restore",
+        "params": {
+          "Coupling": 0.9,
+          "Per Channel": false,
+          "Clamp Health": 0,
+          "Clamp Reference": 0.5,
+          "Sag Depth": 0.3,
+          "Sag Attack": 0.35,
+          "Sag Recovery": 0.6,
+          "Triode On": false,
+          "Bias": 0.5,
+          "Drive": 0.3333
+        }
+      },
+      {
+        "name": "Line Streaks",
+        "params": {
+          "Coupling": 0.1,
+          "Per Channel": false,
+          "Clamp Health": 0,
+          "Clamp Reference": 0.5,
+          "Sag Depth": 0,
+          "Sag Attack": 0.35,
+          "Sag Recovery": 0.6,
+          "Triode On": false,
+          "Bias": 0.5,
+          "Drive": 0.3333
+        }
+      },
+      {
+        "name": "Colour Drift",
+        "params": {
+          "Coupling": 0.8,
+          "Per Channel": true,
+          "Clamp Health": 0.2,
+          "Clamp Reference": 0.5,
+          "Sag Depth": 0.3,
+          "Sag Attack": 0.35,
+          "Sag Recovery": 0.6,
+          "Triode On": false,
+          "Bias": 0.5,
+          "Drive": 0.3333
+        }
+      },
+      {
+        "name": "Sagging Supply",
+        "params": {
+          "Coupling": 0.5,
+          "Per Channel": false,
+          "Clamp Health": 1,
+          "Clamp Reference": 0.25,
+          "Sag Depth": 1,
+          "Sag Attack": 0.2,
+          "Sag Recovery": 0.9,
+          "Triode On": false,
+          "Bias": 0.5,
+          "Drive": 0.3333
+        }
+      },
+      {
+        "name": "Hot Valve",
+        "params": {
+          "Coupling": 0.5,
+          "Per Channel": false,
+          "Clamp Health": 0.8,
+          "Clamp Reference": 0.25,
+          "Sag Depth": 0.3,
+          "Sag Attack": 0.35,
+          "Sag Recovery": 0.6,
+          "Triode On": true,
+          "Bias": 0.5,
+          "Drive": 0.6667
+        }
+      },
+      {
+        "name": "Tired Clamp",
+        "params": {
+          "Coupling": 0.5,
+          "Per Channel": false,
+          "Clamp Health": 0.4,
+          "Clamp Reference": 0.3,
+          "Sag Depth": 0.3,
+          "Sag Attack": 0.35,
+          "Sag Recovery": 0.6,
+          "Triode On": false,
+          "Bias": 0.5,
+          "Drive": 0.3333
+        }
+      }
+    ]
+  }
+}
