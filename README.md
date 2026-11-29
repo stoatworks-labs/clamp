@@ -1,8 +1,10 @@
 # clamp
 
 > **AI-assisted project.** This codebase was created with [Claude](https://claude.com/claude-code)
-> (Anthropic), directed and reviewed by a human author. It's **never been loaded into Resolume
-> on macOS**; on Windows it passed 8 of the fleet's 9 Arena gate checks. On macOS it's loaded by
+> (Anthropic), directed and reviewed by a human author. As of v0.1.1 it's had its **preset menu
+> checked in Arena 7.29 on macOS**, which sets values and reads them back rather than looking at
+> the picture; it's not been watched running there. On Windows v0.1.0 passed 8 of the fleet's 9
+> Arena gate checks; v0.1.1 on Windows: WINDOWS_PENDING. On macOS it's also loaded by
 > [oxbow](https://github.com/stoatworks-labs/oxbow), which is a real FFGL host but isn't
 > Resolume. Everything else is measured by an offline harness that drives the real plugin class
 > in a headless GL context and reads each claim back out of the picture it made, with sixteen
@@ -114,9 +116,51 @@ black level of a working clamp and the average of a dead one. At its default of
 +0.25 a failed clamp's picture stays in view; set it to 0 (a quarter of the
 slider) for black at black when the clamp is healthy.
 
+## Presets in Resolume's preset menu
+
+Clamp has no Preset control, but from v0.1.1 **Resolume's own preset menu** (the dropdown at
+the top of the effect's panel) has six failing amplifiers in it:
+
+- **Failed DC Restore**: a long coupling with a dead clamp. A cut from bright to dark arrives
+  crushed and climbs back.
+- **Line Streaks**: a coupling of about one line. Bright shapes leave dark trails to their right.
+- **Colour Drift**: each channel drifts on its own, so the shadows take the opposite tint of a
+  strongly coloured scene.
+- **Sagging Supply**: black stays put, but the picture dims towards white and takes about a
+  second to come back.
+- **Hot Valve**: an overdriven triode stage. Black sits on a floor of grey and the highlights
+  round off.
+- **Tired Clamp**: a weak clamp fighting the coupling, which shades the picture under bright
+  areas.
+
+There's nothing to install: the first time Arena or Avenue loads Clamp, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Clamp/` (Avenue's own folder in Avenue)
+before Resolume reads that folder. Loaded anywhere but Resolume, it writes nothing. They leave
+Standard, Mix, Show Blanking and Arena's own Opacity alone. Clamp only replaces a preset it
+wrote and you haven't changed: edit one and yours stays, delete one and it stays gone. Delete
+the folder to get all six back, or set `STOATWORKS_ARENA_PRESETS=off` to stop it writing
+anything.
+
 ## Status
 
-**v0.1.0, 23 September 2026, and still early days.**
+**v0.1.1, and still early days.** v0.1.0 came out on 23 September 2026. v0.1.1 adds the
+[preset menu](#presets-in-resolumes-preset-menu) and fixes three things a host sees:
+
+- **Transparent areas stay transparent.** On clips with transparency, v0.1.0 shifted the black
+  level of every pixel, the transparent ones included, so a keyed clip laid a grey haze over
+  the layer below and soft edges shifted too far. The shift now works on the colour and leaves
+  coverage alone (`cltest --alpha`: transparent pixels came out at up to 0.197 on v0.1.0's
+  code, exactly 0 now). The coupling capacitor still counts a transparent area as black
+  signal. Opaque clips render exactly as before.
+- **Resolume's drawing state is handed back.** v0.1.0 left the program, the vertex array, the
+  active texture unit, two texture bindings, the read framebuffer, the pack alignment and the
+  clear colour changed, and drew under whatever blending, scissoring, depth testing or culling
+  the host had on. It now draws with those off and puts all of it back (`cltest --glstate`: 9 of
+  11 cases failed on v0.1.0's code, none now).
+- **No shell at load.** Adding the effect started a shell to make its log folder, which took
+  about 5 ms during Arena's plugin scan and broke on a path with an apostrophe in it. The
+  folder is now made without a shell when the effect sets up its GL, not in the constructor
+  (`cltest --construct`: 40 µs).
 
 ### Measured offline, on macOS
 
@@ -136,6 +180,11 @@ throughout. Here's what it establishes:
 | `--sag` | the gain on a patch follows an APL step: fitted attack 0.040 s and recovery 0.200 s (stated 0.04 and 0.2), worst 0.008 of tolerance |
 | `--identity` | a perfect clamp, no sag, no triode returns the input within 1.4e-5 (the bound, 2.9e-5, is almost all the line's own drift at τ = 2 s) |
 | `--resize` | the raster doubled mid-run; the black level carries straight through it, worst 1.5e-7 |
+| `--alpha` | premultiplied in and out, at 320×180 and 1280×720: a key's hole stays empty, a soft edge keeps its coverage, an opaque pixel is the picture over black |
+| `--glstate` | the host's GL state (24 items) handed back as found after InitGL, five frames and DeInitGL, and a host that leaves blending or scissoring on gets the same picture as one that doesn't |
+| `--construct` | the constructor takes microseconds and touches no disk; InitGL opens the log, even in a folder with a quote in its name |
+| `--repeats` | an instant drawn twice or three times, as Resolume does, is byte-identical to it drawn once, and `--continuity` holds with every instant drawn three times (`--repeat 3`) |
+| the presets | `arena_presets.py build . --check` (the fleet's preset kit) holds the XML compiled into the plugin to `presets/arena.json` |
 | `--offline` | timing to BT.470 / SMPTE 170M exactly; the control laws; the blocked walk against a serial per-sample walk to 5.6e-13; a six-day millisecond clock decides the same fields as exact arithmetic on 3,000 frames |
 | `--negative` | sixteen perturbed models — blanking dropped, the state reset each host frame (the spec's two), the sample period from the whole line, the switch closed half the porch, the block decay a sample short, attack and recovery swapped, the clamp never closing, a resize that re-primes, a float clock — each **fails** its check, on the physics and not on a clipped reading |
 | mutation | one character of the shipped GLSL (`InputW[ j - 1 - i ]` → `j - 0 - i` in the fill) was caught by `--reference` and `--tilt`, then reverted |
@@ -152,9 +201,12 @@ and that's on purpose. macOS figures only.
 
 ### Not established
 
-It's **never been loaded into Resolume on macOS**. Everything above
-was compiled, rendered and measured offline against the real plugin class in a
-headless CGL context, plus an `oxbow` load. I haven't tested how it looks on camera footage
+On a Mac, **Resolume has only checked the preset menu**. In Arena 7.29 on macOS all six
+presets are listed, and adding the effect with each one gives exactly the values
+`presets/arena.json` asks for (`arena_presets.py check`, through Arena's REST API). That check
+sets values and reads them back; the presets were drawn there as stills, not watched moving.
+Everything else above was compiled, rendered and measured offline against the real plugin
+class in a headless CGL context, plus an `oxbow` load. I haven't tested how it looks on camera footage
 (only on Resolume's bundled demo loops, through `cltest --pipe` for the video), how
 thirteen controls read in Arena's inspector, or what Arena's clock does to the raster
 over a long session. The triode stage and Show Blanking are looks, and they're only
@@ -167,6 +219,7 @@ declaration, it renders and Arena's log stays clean. The ninth, controls, read S
 and Sag Recovery as dead in both runs. That's because the gate holds a still picture whose
 level never changes, so the supply sits settled and its time constants have nothing to act
 on; `--sag` measures both. Software rendering says nothing about a GPU or about speed.
+v0.1.1 on Windows: WINDOWS_PENDING.
 
 There's no OpenFX port, and it's not in scope for 0.1.0. There is a
 [user guide](https://stoatworks-labs.com/software/clamp/guide/). The
@@ -200,6 +253,8 @@ clock at whatever rate a check needs:
 ./build/cltest --list                                  # every control, kind and default
 ./build/cltest --droop --tilt --apl --clamp            # each claim, measured
 ./build/cltest --reference --continuity --sag --identity --resize
+./build/cltest --alpha --glstate --repeats             # what a host needs
+./build/cltest --construct                             # alone: the log opens once per process
 ./build/cltest --negative                              # and the checks can fail
 ./build/cltest --offline                               # what needs no GL (CI)
 ./build/cltest --bench                                 # 720p, 1080p and 4K

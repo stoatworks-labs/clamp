@@ -18,7 +18,7 @@ little supply sag. The bright bars at the top charge the capacitor and push blac
 end of the ramp is crushed, and the dark ground lightens toward the bottom of the field as the
 charge bleeds away.*
 
-> **Before you rely on this:** it's **v0.1.0**, and still early days. The amplifier is
+> **Before you rely on this:** it's **v0.1.1**, and still early days. The amplifier is
 > measured rather than asserted, by a harness that drives the real plugin class and reads each
 > claim back out of the picture it made. After a burst of white, black falls back on the RC's
 > exponential with every blanking interval counted, with fitted time constants of 63.998 µs,
@@ -30,12 +30,16 @@ charge bleeds away.*
 > 2.3 float ULPs; host frame rates from 23.976 to 144 fps all land on one continuous trajectory;
 > the supply's attack and recovery fit 0.040 s and 0.200 s against 0.04 and 0.2; and sixteen
 > faults, put in on purpose, are shown to make those checks fail. All 13 controls are shown to
-> change the picture. It's **never been loaded into Resolume on macOS**, where the one host it's
-> run in is the fleet's own test host, `oxbow`, for 120 frames.
+> change the picture. On macOS, as of v0.1.1, it's had its **preset menu checked in Arena 7.29**:
+> all six presets are listed, and applying each one gives exactly the values it should. That
+> check sets values and reads them back, and the presets were drawn there as stills, so it says
+> nothing about how the effect looks moving in Resolume. The one other host it's run in on a Mac
+> is the fleet's own test host, `oxbow`, for 120 frames.
 > On Windows, a build of v0.1.0 loads, registers and renders in Resolume Arena 7.27.1, with every
 > control matching what the plugin declares, but on software rendering, so that says nothing about
 > a GPU. Sag Attack and Sag Recovery couldn't be shown moving there, because the gate's picture is
 > a still whose level never changes, so the supply never sags or recovers; the harness measures both.
+> v0.1.1 on Windows: WINDOWS_PENDING.
 > Try it on a spare layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.
@@ -303,8 +307,12 @@ again, where the output's clip to black does the crushing instead.
 ## The Output group
 
 **Mix:** the amplified picture against the untouched clip, 0 to 1; **1 by default**. Zero is the
-clip as it arrived. The capacitor keeps running underneath whatever Mix says. The output always
-carries the clip's own alpha.
+clip as it arrived. The capacitor keeps running underneath whatever Mix says. Outside Show
+Blanking the output carries the clip's own alpha. From v0.1.1 a keyed clip's transparent areas
+stay transparent and its soft edges keep their shape: the black-level shift works on the colour
+and leaves the coverage alone. (v0.1.0 shifted the transparent pixels too, which laid a grey haze
+over the layer below.) The capacitor still counts a transparent area as black signal, so a clip
+that's mostly transparent pulls black up like a dark scene would.
 
 **Show Blanking:** off by default. Instead of your picture, it draws **the whole field** as the
 capacitor saw it, stretched to fill the output: each line from left to right starting at sync,
@@ -329,6 +337,37 @@ behaves like one: the Stage group and Mix don't apply to it, and its output is o
 *The same frame as the hero with Show Blanking on: sync at the left edge, the porch where the
 clamp closes, the active line, the front porch, and the vertical blanking below, with the half
 line along the bottom, stopping halfway. Rendered by the offline harness.*
+
+---
+
+## Presets in Resolume's preset menu
+
+Clamp has no Preset control of its own, but from v0.1.1 Resolume's own preset menu, the dropdown
+at the top of the effect's panel, has six failing amplifiers in it:
+
+- **Failed DC Restore**: a long coupling with a dead clamp. A cut from bright to dark arrives
+  crushed and climbs back.
+- **Line Streaks**: a coupling of about one line. Bright shapes leave dark trails to their right.
+- **Colour Drift**: each channel drifts on its own, so the shadows take the opposite tint of a
+  strongly coloured scene.
+- **Sagging Supply**: black stays put, but the picture dims towards white and takes about a
+  second to come back.
+- **Hot Valve**: an overdriven triode stage. Black sits on a floor of grey and the highlights
+  round off.
+- **Tired Clamp**: a weak clamp fighting the coupling, which shades the picture under bright
+  areas.
+
+Like everything else here they show on changing footage: on a still they settle, as the
+defaults do.
+
+There's nothing to install. The first time Arena or Avenue loads Clamp, it writes them into
+`Documents/Resolume Arena/Presets/Video Effects/SW Clamp/` (Avenue's own folder in Avenue) before
+Resolume reads that folder, so they're there on the first launch. Loaded anywhere but Resolume,
+it writes nothing. They leave **Standard**, **Mix**, **Show Blanking** and Arena's own
+**Opacity** alone, so a preset doesn't change your television standard or switch the raster view
+on. Clamp only replaces a preset it wrote and you haven't changed: edit one and yours stays,
+delete one and it stays gone. Delete the whole folder to get all six back. Set
+`STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
 
 ---
 
@@ -435,9 +474,10 @@ unit the plugin decided it's in.
 
 ## Known limits
 
-- **Never loaded into Resolume on macOS**, and nothing has driven the controls in a host there.
-  How the thirteen controls read in the inspector, and what Resolume's clock does to the raster
-  over a long session, are untested.
+- **On macOS, Resolume has only checked the preset menu** (Arena 7.29: every preset listed and
+  recalled exactly, drawn as stills). Nothing has watched it moving in a host there. How the
+  thirteen controls read in the inspector, and what Resolume's clock does to the raster over a
+  long session, are untested.
 - **Never seen on camera footage.** Apart from the harness's synthetic cards, it's only been
   run on Resolume's bundled demo loops, through the harness, for the release video.
 - **The triode stage and Show Blanking are looks**, checked only for being alive, not measured.
@@ -453,7 +493,8 @@ unit the plugin decided it's in.
 - **Checked at up to 1920×1080**, and only timed at 4K.
 - **On a Mac I've only run it on Apple silicon** (an M4 Max, and CI's macOS runner), although
   the macOS build contains an Intel slice. On Windows, see the note at the top of this guide.
-- **No presets, no audio input** and no OpenFX version.
+- **No Preset control** (the six presets are in Resolume's own menu), **no audio input** and no
+  OpenFX version.
 - **There's a browser demo** at [clamp-demo.stoatworks-labs.com](https://clamp-demo.stoatworks-labs.com).
   It's a port to a web page rather than the plugin: the shaders run in WebGL2 and any CPU
   half is rewritten in JavaScript. The page lists what it doesn't reproduce.

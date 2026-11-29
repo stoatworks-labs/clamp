@@ -32,8 +32,8 @@ Read `AGENTS.md` before changing the timeline (`Model.*`), the host-frame schedu
 
 ## Verify
 - Everything: `tools/verify.sh` (fresh universal build + glslc + the offline checks +
-  every rendered check at 320x180 AND 1280x720 + the --pipe contract + the sweep + the
-  bundle, ~35 s)
+  every rendered check at 320x180 AND 1280x720 + the host checks + the --pipe contract +
+  the sweep + the bundle + the Arena presets, ~35 s; ends "all checks passed")
 - After a burst, black falls back on exp(-t/tau), blanking counted: `./build/cltest --droop`
 - A flat field tilts 1 - exp(-T_active/tau) per line: `./build/cltest --tilt`
 - Black shifts with APL by the closed form; primed = settled: `./build/cltest --apl`
@@ -43,6 +43,22 @@ Read `AGENTS.md` before changing the timeline (`Model.*`), the host-frame schedu
 - The supply's attack and recovery: `./build/cltest --sag`
 - A perfect clamp is the identity: `./build/cltest --identity`
 - A resize mid-run carries the state: `./build/cltest --resize`
+- The host's checks (verify's "host" step):
+  - `./build/cltest --construct` — **run it alone**: the log opens once per process, so
+    a Clamp built earlier in the same run has already paid for it. The constructor
+    takes microseconds and touches no disk; InitGL makes the log folder with mkdir(2),
+    a quote in the path included.
+  - `./build/cltest --glstate --size 320x180` — the host's 24 GL state items handed
+    back as found after InitGL, five frames and DeInitGL, and a busy host's picture
+    is a quiet one's.
+  - `./build/cltest --alpha --size 320x180` (and 1280x720) — premultiplied in and out:
+    a key's hole stays empty, a soft edge keeps its coverage.
+  - `./build/cltest --repeats --size 320x180` — an instant drawn 2x or 3x, as Resolume
+    does, is byte-identical to it drawn once. `--repeat N` draws every instant N
+    times in any other check: verify runs `--continuity --repeat 3`.
+- Arena presets: verify's "Arena presets" step runs the fleet kit's
+  `arena_presets.py build . --check` (see *Arena presets* below); without the kit it
+  prints "skipped … UNCHECKED" rather than failing
 - The checks can fail: `./build/cltest --negative`; one perturbation verbosely:
   `./build/cltest --droop --perturb 1` (bits in `Model.h`)
 - No GL (what CI runs): `./build/cltest --offline` = `--model --clock --names` and their
@@ -88,15 +104,44 @@ Read `AGENTS.md` before changing the timeline (`Model.*`), the host-frame schedu
 - `FFGLShader::Set` has no array overload: the three 16-entry weight tables go in with
   `glUniform1fv` under the pass's own shader binding.
 - macOS build must be universal. Verify with `lipo`, never the build log.
+- **macOS make keeps one-second timestamps**: an edit in the same second as the last
+  build can be skipped. Delete the `.o` files to force a rebuild; don't `touch` them.
+- **GL state is saved and handed back by `HostGLState`** (24 items, 3 texture units
+  plus the pack and unpack buffers); Clamp draws with blend, scissor, depth and cull
+  off. A host-bound pixel unpack buffer makes every `PassBuffer` allocation fail, so
+  `HostGLState` unbinds it for the whole draw and puts it back after.
+- **The black-level shift works on premultiplied colour, not coverage**: a transparent
+  pixel stays transparent. The capacitor still counts transparent as black signal.
+- **Never start a process or touch the disk in the constructor**: Arena 7.29
+  deinitialises one instance on another thread while it builds the next. The log
+  folder is made in InitGL with mkdir(2).
 - FFGL id is `CL01`, display name `SW Clamp`.
 
+## Arena presets
+- Resolume's own preset menu gets six presets (`presets/arena.json`, display name
+  `SW Clamp`, folder `Video Effects/SW Clamp/`). Clamp has no Preset control and no
+  table, so **`presets/arena.json` is edited by hand**: each preset names its
+  controls by display name, and `keep` (Opacity, Standard, Mix, Show Blanking) is
+  never written.
+- Then `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build .`
+  writes `presets/arena/**.xml`, which is compiled into the plugin and written on
+  first load in Arena or Avenue (`ArenaPresets.*`). Commit the XML with the JSON;
+  verify's "Arena presets" step fails if it's stale.
+- Against a running Arena: `arena_presets.py check .` (`--port 18080` for win-lab).
+  Arena reads its presets folder once, at startup, so restart it after a rebuild.
+- **A shipped preset's name is permanent**: one dropped or renamed in a later release
+  stays on users' disks.
+
 ## Not done yet
-- **Never loaded into Resolume on macOS.** Everything numeric is measured offline on
-  macOS, plus an `oxbow` load. On Windows, v0.1.0's CI build met Arena 7.27.1 in the
-  fleet gate on win-lab (software rendering); see the README's status.
+- **On macOS, Resolume has only checked the preset menu**: in Arena 7.29 all six
+  presets are listed and recall exactly (`arena_presets.py check`), drawn as stills,
+  never watched moving. Everything numeric is measured offline on macOS, plus an
+  `oxbow` load. On Windows, v0.1.0's CI build met Arena 7.27.1 in the fleet gate on
+  win-lab (software rendering); v0.1.1: WINDOWS_PENDING. See the README's status.
+- One instance drawn at two sizes reallocates its buffers every draw. Not measured.
 - Never seen on footage, only on synthetic cards.
 - The triode stage and Show Blanking are checked only for being alive.
-- No OpenFX port, no factory presets.
+- No OpenFX port, no Preset control.
 - **The browser demo's CPU half is a port**: the timeline, field walk, supply, triode constants and clock are a hand port of `Model.cpp`, `Controls.cpp`, `Clock.cpp` and `ProcessOpenGL`, and nothing checks it. Change any of those and change `demo/plugin.js` by hand.
 - `StoatworksAbout.h` and `ATTRIBUTIONS.md` are generated by stoatworks-backend's
   sync-about.py and sync-attributions.py; edit them there.

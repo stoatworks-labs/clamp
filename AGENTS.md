@@ -96,7 +96,9 @@ itself.
 | `source/Shaders.{h,cpp}` | Four shaders: vertex, sums, fill, display. |
 | `source/Clamp.{h,cpp}` | The plugin: parameters, the schedule of fields per host frame, the passes, the test hooks. |
 | `source/PassBuffer.*` | tinsel's FFGLFBO with the leak fixed. |
-| `source/Diag.{h,cpp}` | A log file, for the shader that will not compile. |
+| `source/Diag.{h,cpp}` | A log file, for the shader that will not compile. The folder is made in InitGL with mkdir(2), never in the constructor. |
+| `source/ArenaPresets.*` | Writes the compiled-in `presets/arena/**.xml` into Resolume's preset folder on first load, inside Arena or Avenue only. |
+| `presets/arena.json` | Resolume's preset menu, written by hand (Clamp has no Preset control and no table). `presets/arena/**.xml` is built from it by the fleet kit. |
 | `tools/cltest/` | The offline harness: renders, measures, benchmarks, pipes, dumps shaders. |
 | `tools/check-shaders.sh` | glslc on the dumped shaders; verify.sh and CI both call it. |
 | `tools/sweep.py` | No control is silently dead. |
@@ -179,10 +181,56 @@ Every frame waits for the sums pass so the walk can run. That is most of the
 0.36 ms at 720p. Double-buffering the readback (walking the previous frame's sums)
 would hide it and put the capacitor a frame behind the picture; not done.
 
+### The host's GL state is the host's
+
+v0.1.0 left the program, the vertex array, the active texture unit, two texture
+bindings, the read framebuffer, the pack alignment and the clear colour changed
+after it drew, and drew under whatever blending, scissoring, depth testing or
+culling the host had on. From v0.1.1 `HostGLState` in `Clamp.cpp` saves 24 items
+(3 texture units plus the pack and unpack buffers among them) on the way in and
+puts them back on the way out, in InitGL, every frame and DeInitGL, and Clamp
+draws with blend, scissor, depth and cull off. `cltest --glstate` checks it: 9 of
+11 cases failed on v0.1.0's code. **A host-bound pixel unpack buffer makes every
+`PassBuffer` allocation fail** (the texture upload reads from the buffer instead of
+the null pointer), so `HostGLState` unbinds it for the whole draw.
+
+### Premultiplied in, premultiplied out
+
+Resolume hands an effect premultiplied colour. v0.1.0 shifted the black level of
+every pixel, transparent ones included, so a key's hole came out grey (up to 0.197)
+and soft edges shifted too far. From v0.1.1 the shift works on the colour and leaves
+coverage alone; `cltest --alpha` holds a hole at exactly 0 and an edge to 3.4e-6.
+The capacitor still counts a transparent area as black signal, on purpose: that's
+what an amplifier would see. Show Blanking stays opaque.
+
+### Nothing in the constructor
+
+Arena 7.29 deinitialises one instance on another thread while it builds the next,
+and scans every plugin at start-up. v0.1.0 made its log folder with
+`std::system( "mkdir -p '…'" )` in the constructor: about 5 ms of shell inside the
+host, and a quote anywhere in the path broke the command. From v0.1.1 InitGL makes
+it with mkdir(2), a component at a time; `cltest --construct` times the constructor
+(40 µs) and checks a path with a quote in it. **Run `--construct` alone**: the log
+opens once per process, so a Clamp built earlier in the same run has already paid.
+
+### Resolume draws each instant more than once
+
+The preview, the output and the thumbnails each draw the same host time.
+`cltest --repeats` draws an instant two and three times and compares with once,
+byte for byte, and verify runs `--continuity --repeat 3`. It passes on v0.1.0's
+code too: the field index comes from host time, so a repeat re-scans the same field
+from the same state. It's a guard against a later change that steps something per
+draw.
+
+### macOS make keeps one-second timestamps
+
+An edit saved in the same second as the last build can be skipped. Delete the `.o`
+files to force a rebuild; touching them doesn't help.
+
 ### Inherited from the fleet, and all still true here
 
-`ScopedFBOBinding` does not restore the viewport (the host's is captured first and
-restored before the display, with the host's FBO bound explicitly); every
+`ScopedFBOBinding` does not restore the viewport (now part of what `HostGLState`
+puts back; the host's FBO is bound explicitly before the display); every
 `ffglex::Scoped*` clears to 0 on exit, so every `Ensure()` and texture upload happens
 before anything binds a texture; `FFGLFBO::Release()` leaks the colour texture, which
 is why `PassBuffer::Destroy()` deletes it first; `SetParamInfo` clamps a STANDARD
@@ -324,7 +372,16 @@ stated, not hidden.
   and the supply at its APL. A change of Standard re-bases the field count but keeps
   the capacitor's charge.
 - **Block size 16**: the fill loops at most 15 samples; the walk is W/16 steps a line.
-- **No factory presets, no audio input** — the spec has neither.
+- **No Preset control, no audio input** — the spec has neither. From v0.1.1 there are
+  six presets in Resolume's own menu instead (`presets/arena.json`, by hand): Failed
+  DC Restore, Line Streaks, Colour Drift, Sagging Supply, Hot Valve and Tired Clamp.
+  They keep Standard, Mix, Show Blanking and Arena's Opacity, so a preset never
+  changes the television standard or turns the raster view on. To change them, edit
+  `presets/arena.json`, run
+  `~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build .`
+  to write `presets/arena/**.xml`, and commit both; verify's "Arena presets" step
+  fails if the XML is stale. A shipped name is permanent: a preset dropped or renamed
+  later stays on users' disks.
 - **`--fail-render-at N`** is a harness-only hook so `verify.sh` can prove `--pipe`
   exits 1 on a failed render.
 - **Provisional About and attributions** (`StoatworksAbout.h`, `ATTRIBUTIONS.md`) are
@@ -361,6 +418,17 @@ by hand.
 - **Sag.** Fitted attack 0.040 s and recovery 0.200 s against 0.04 and 0.2.
 - **Identity.** 1.4e-5 against a bound of 2.9e-5.
 - **Resize.** Worst 1.5e-7 across a doubling.
+- **The host checks** (v0.1.1, verify's "host" step), each against v0.1.0's code too:
+
+  | check | v0.1.0 | v0.1.1 |
+  | --- | --- | --- |
+  | `--construct` | 5,286 µs, a shell | 40 µs, no disk |
+  | `--glstate` | 9 of 11 cases wrong | 0 |
+  | `--alpha` (a key's hole) | 0.168 / 0.197 / 0.084 | 0; edges within 3.4e-6 |
+  | `--repeats` | 0 of 60 frames differ | 0 of 60 |
+
+- **Resolume's preset menu**: the preset kit's `build . --check` holds the
+  compiled-in XML to `presets/arena.json`.
 - **Offline.** Timing exact; control laws exact; the blocked walk against the serial
   one to 5.6e-13; the clock on 3,000 frames.
 - **Negative controls.** All sixteen fail their check, on the physics.
@@ -383,9 +451,16 @@ by hand.
 
 ### Assumed, or not done
 
-- ☠️ **Never loaded into Resolume on macOS.** Everything there was compiled,
-  rendered and measured offline against the real plugin class in a headless CGL
-  context, plus an `oxbow` load. Windows: see below.
+- ☠️ **On a Mac, Resolume has only checked the preset menu.** In Arena 7.29 on
+  macOS all six presets are listed, and adding the effect with each one gives
+  exactly the values `presets/arena.json` asks for (`arena_presets.py check`, from
+  stoatworks-backend/resolume-presets). That check sets values and reads them back;
+  the presets were drawn as stills, never watched moving. Everything else was
+  compiled, rendered and measured offline against the real plugin class in a
+  headless CGL context, plus an `oxbow` load. The alpha, GL-state and constructor
+  fixes are checked in the harness, not in Resolume. Windows: see below.
+- **One instance drawn at two sizes** (Arena's preview and output at different
+  rasters) would reallocate its buffers every draw. Not measured.
 - **Never seen on camera footage.** Apart from synthetic cards, only Resolume's
   bundled demo loops, through `cltest --pipe`, for the release video.
 - **The clock-unit voting** is readout's by way of standards, which has met Arena;
@@ -393,7 +468,8 @@ by hand.
 - **The triode and Show Blanking** are checked for liveness only.
 - **Interlace is not modelled** (see the honest limit).
 - **Windows has only met Arena on software rendering**: v0.1.0's CI build in the
-  fleet gate on win-lab (Arena 7.27.1, llvmpipe). See the README's status.
+  fleet gate on win-lab (Arena 7.27.1, llvmpipe). v0.1.1 on Windows:
+  WINDOWS_PENDING. See the README's status.
 - **Not verified at 4K**, only benchmarked there; and the mutation margin shrinks with
   width (above).
 - **No OpenFX port.** Not required for 0.1.0. The browser demo's CPU half is a
@@ -436,7 +512,8 @@ What the page does differently, all of it said on the page:
 
 Decided without asking, for the page: the whole walk is ported rather than
 approximated in a shader, because the carried charge is the effect; the presets
-are the page's own (the plugin ships none), expressed entirely in its
+are the page's own (the plugin has no Preset control; its six Arena-menu presets
+are not the page's), expressed entirely in its
 parameters; and a line under the canvas reports the walk's own numbers — the
 field on show, the APL, the supply's gain and where black sits on the middle
 line — because a wandering black level is otherwise easy to read as the clip.
