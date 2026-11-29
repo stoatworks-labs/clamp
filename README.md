@@ -26,15 +26,15 @@ bright bars at the top bleed out of the capacitor.</sub>
 
 ## Download
 
-**[v0.1.0](https://github.com/stoatworks-labs/clamp/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.1](https://github.com/stoatworks-labs/clamp/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`clamp-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/clamp/releases/download/v0.1.0/clamp-0.1.0-macos-universal.dmg) | 210 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`clamp-macos-universal.zip`](https://github.com/stoatworks-labs/clamp/releases/latest/download/clamp-macos-universal.zip) | 173 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`clamp-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/clamp/releases/download/v0.1.1/clamp-0.1.1-macos-universal.dmg) | 254 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`clamp-macos-universal.zip`](https://github.com/stoatworks-labs/clamp/releases/latest/download/clamp-macos-universal.zip) | 210 KB |
 
 </details>
 
@@ -43,8 +43,8 @@ bright bars at the top bleed out of the capacitor.</sub>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`clamp-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/clamp/releases/download/v0.1.0/clamp-0.1.0-windows-x86_64-setup.exe) | 220 KB |
-| x64 · .zip archive | [`clamp-windows-x86_64.zip`](https://github.com/stoatworks-labs/clamp/releases/latest/download/clamp-windows-x86_64.zip) | 112 KB |
+| x64 · .exe installer | [`clamp-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/clamp/releases/download/v0.1.1/clamp-0.1.1-windows-x86_64-setup.exe) | 264 KB |
+| x64 · .zip archive | [`clamp-windows-x86_64.zip`](https://github.com/stoatworks-labs/clamp/releases/latest/download/clamp-windows-x86_64.zip) | 137 KB |
 
 </details>
 
