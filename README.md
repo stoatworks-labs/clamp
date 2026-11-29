@@ -4,7 +4,7 @@
 > (Anthropic), directed and reviewed by a human author. As of v0.1.1 it's had its **preset menu
 > checked in Arena 7.29 on macOS**, which sets values and reads them back rather than looking at
 > the picture; it's not been watched running there. On Windows v0.1.0 passed 8 of the fleet's 9
-> Arena gate checks; v0.1.1 on Windows: WINDOWS_PENDING. On macOS it's also loaded by
+> Arena gate checks; v0.1.1 on Windows: this release's build passed the same gate (Arena 7.27.1, software rendering): all 19 controls as declared, 12 shown moving the picture (Bias and Drive with Triode On), Sag Attack and Sag Recovery left to their own checks (the gate's still picture never changes brightness), and all 6 presets listed and recalled exactly. On macOS it's also loaded by
 > [oxbow](https://github.com/stoatworks-labs/oxbow), which is a real FFGL host but isn't
 > Resolume. Everything else is measured by an offline harness that drives the real plugin class
 > in a headless GL context and reads each claim back out of the picture it made, with sixteen
@@ -219,7 +219,7 @@ declaration, it renders and Arena's log stays clean. The ninth, controls, read S
 and Sag Recovery as dead in both runs. That's because the gate holds a still picture whose
 level never changes, so the supply sits settled and its time constants have nothing to act
 on; `--sag` measures both. Software rendering says nothing about a GPU or about speed.
-v0.1.1 on Windows: WINDOWS_PENDING.
+v0.1.1 on Windows: this release's build passed the same gate (Arena 7.27.1, software rendering): all 19 controls as declared, 12 shown moving the picture (Bias and Drive with Triode On), Sag Attack and Sag Recovery left to their own checks (the gate's still picture never changes brightness), and all 6 presets listed and recalled exactly.
 
 There's no OpenFX port, and it's not in scope for 0.1.0. There is a
 [user guide](https://stoatworks-labs.com/software/clamp/guide/). The

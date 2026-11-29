@@ -39,7 +39,7 @@ charge bleeds away.*
 > control matching what the plugin declares, but on software rendering, so that says nothing about
 > a GPU. Sag Attack and Sag Recovery couldn't be shown moving there, because the gate's picture is
 > a still whose level never changes, so the supply never sags or recovers; the harness measures both.
-> v0.1.1 on Windows: WINDOWS_PENDING.
+> v0.1.1 on Windows: this release's build passed the same gate (Arena 7.27.1, software rendering): all 19 controls as declared, 12 shown moving the picture (Bias and Drive with Triode On), Sag Attack and Sag Recovery left to their own checks (the gate's still picture never changes brightness), and all 6 presets listed and recalled exactly.
 > Try it on a spare layer before you put it in a show.
 >
 > This codebase was created with AI assistance, directed and reviewed by a human author.

@@ -137,7 +137,7 @@ Read `AGENTS.md` before changing the timeline (`Model.*`), the host-frame schedu
   presets are listed and recall exactly (`arena_presets.py check`), drawn as stills,
   never watched moving. Everything numeric is measured offline on macOS, plus an
   `oxbow` load. On Windows, v0.1.0's CI build met Arena 7.27.1 in the fleet gate on
-  win-lab (software rendering); v0.1.1: WINDOWS_PENDING. See the README's status.
+  win-lab (software rendering); v0.1.1: this release's build passed the same gate (Arena 7.27.1, software rendering): all 19 controls as declared, 12 shown moving the picture (Bias and Drive with Triode On), Sag Attack and Sag Recovery left to their own checks (the gate's still picture never changes brightness), and all 6 presets listed and recalled exactly. See the README's status.
 - One instance drawn at two sizes reallocates its buffers every draw. Not measured.
 - Never seen on footage, only on synthetic cards.
 - The triode stage and Show Blanking are checked only for being alive.

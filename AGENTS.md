@@ -469,7 +469,7 @@ by hand.
 - **Interlace is not modelled** (see the honest limit).
 - **Windows has only met Arena on software rendering**: v0.1.0's CI build in the
   fleet gate on win-lab (Arena 7.27.1, llvmpipe). v0.1.1 on Windows:
-  WINDOWS_PENDING. See the README's status.
+  this release's build passed the same gate (Arena 7.27.1, software rendering): all 19 controls as declared, 12 shown moving the picture (Bias and Drive with Triode On), Sag Attack and Sag Recovery left to their own checks (the gate's still picture never changes brightness), and all 6 presets listed and recalled exactly. See the README's status.
 - **Not verified at 4K**, only benchmarked there; and the mutation margin shrinks with
   width (above).
 - **No OpenFX port.** Not required for 0.1.0. The browser demo's CPU half is a
